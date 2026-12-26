@@ -23,7 +23,8 @@ input,select,textarea{font:inherit;border:1px solid #cbd7e5;border-radius:8px;pa
 .paybox{background:#f3f7fc;border:1px solid #d8e4f2;border-radius:10px;padding:16px;margin:14px 0}.paybox h3{margin:0 0 8px;color:var(--blue)}.payrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}.payvalue{font-weight:800;color:var(--blue);font-size:18px;overflow-wrap:anywhere}.copybtn{padding:7px 12px;font-size:13px;background:var(--green)}.pending{color:#8b6800;font-size:13px}
 .faq details{border:1px solid var(--line);border-radius:9px;padding:13px 16px;margin:10px 0;background:#fff}.faq summary{font-weight:750;color:var(--blue);cursor:pointer}.faq details p{margin:10px 0 0;color:var(--muted)}
 @media(max-width:650px){.top{align-items:flex-start;flex-direction:column}.brand img{width:64px;height:64px}.contact{font-size:13px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.panel{padding:18px}.fees{display:grid;grid-template-columns:1fr 1fr}.fees .total{border:0;padding:0}}
-@media print{.top,form,footer,.actions{display:none!important}body{background:#fff}main{margin:0}.panel{box-shadow:none}}
+dialog{border:0;border-top:6px solid var(--blue);border-radius:14px;padding:22px;width:min(600px,calc(100% - 24px));max-height:90vh;color:var(--ink)}dialog::backdrop{background:#082b58b3}dialog h2{margin:0 0 12px;color:var(--blue)}#done{text-align:center}
+@media print{.top,form,footer,.actions,.intro,.faq,#done,dialog .hint{display:none!important}body{background:#fff}main{margin:0}dialog{position:static;width:100%;max-height:none;border:0}}
   </style>
 </head>
 <body>
@@ -46,8 +47,8 @@ input,select,textarea{font:inherit;border:1px solid #cbd7e5;border-radius:8px;pa
         <label class="wide">Nome completo *<input name="nome" required maxlength="150" autocomplete="name"></label>
         <label>Data de nascimento *<input type="date" name="nascimento" id="birthDate" required></label>
         <label>Nacionalidade *<input name="nacionalidade" required value="Moçambicana"></label>
-        <label>Província *<input name="provincia" required></label>
-        <label>Distrito / Município *<input name="distrito" required></label>
+        <label>Província *<select id="province" required><option value="">Seleccione a província</option></select><input id="provinceOther" class="hidden" maxlength="80" placeholder="Escreva a província / região" aria-label="Escreva a província ou região"></label>
+        <label>Distrito / Município *<select id="district" required disabled><option value="">Escolha primeiro a província</option></select><input id="districtOther" class="hidden" maxlength="80" placeholder="Escreva o distrito / município" aria-label="Escreva o distrito ou município"></label>
         <label>Número do BI (opcional)<input name="bi" maxlength="40"></label>
         <label>Género *<select name="genero" required><option value="">Seleccione</option><option>Feminino</option><option>Masculino</option><option>Prefiro não indicar</option></select></label>
         <label class="wide">Morada completa *<input name="morada" required maxlength="250" autocomplete="street-address"></label>
@@ -77,7 +78,7 @@ input,select,textarea{font:inherit;border:1px solid #cbd7e5;border-radius:8px;pa
     <section class="panel">
       <h2>3. Documentos e pagamento</h2>
       <div class="grid">
-        <label>Fotografia tipo passe *<input type="file" id="photo" accept=".jpg,.jpeg,.png" required><small>JPG ou PNG; máximo 2 MB.</small></label>
+        <label>Fotografia tipo passe *<input type="file" id="photo" accept=".jpg,.jpeg,.png" required><small>JPG ou PNG. Fotografias grandes são reduzidas automaticamente.</small></label>
         <label class="wide">Como pretende pagar a inscrição (75 MT)? *<select name="metodo_pagamento" id="paymentMethod" required><option value="">Seleccione uma opção</option><option>M-Pesa</option><option>e-Mola</option><option>Pagamento presencial</option></select></label>
         <div id="paymentDetails" class="wide paybox hidden" aria-live="polite">
           <h3 id="paymentTitle">Dados para pagamento</h3>
@@ -87,15 +88,10 @@ input,select,textarea{font:inherit;border:1px solid #cbd7e5;border-radius:8px;pa
             <div class="pending" id="paymentOwner"></div>
             <p class="smallprint">O pagamento é referente apenas à taxa de inscrição inicial de 75 MT.</p>
           </div>
-          <div id="bankPayment" class="hidden">
-            <p>Faça o depósito ou transferência de <strong>75 MT</strong> para a conta indicada:</p>
-            <p><strong>Banco:</strong> <span id="bankName">A indicar pela AJEDC</span><br><strong>Nome do titular:</strong> <span id="bankOwner">A indicar pela AJEDC</span><br><strong>N.º de conta / NIB:</strong> <span id="bankAccount">A indicar pela AJEDC</span></p>
-            <button type="button" class="copybtn" id="copyBank">Copiar dados bancários</button>
-          </div>
           <div id="inPersonPayment" class="hidden"><p>Seleccionou pagamento presencial. Não precisa de anexar comprovativo nesta fase. A equipa da AJEDC combinará consigo o local e o momento do pagamento.</p></div>
           <p class="smallprint" id="paymentPendingNote">Se pagar por carteira móvel, confirme o número e o titular apresentados antes de transferir.</p>
         </div>
-        <label class="wide" id="proofLabel">Imagem/PDF do comprovativo (opcional se colar a mensagem de confirmação)<input type="file" id="proof" accept=".jpg,.jpeg,.png,.pdf"><small id="proofHelp">JPG, PNG ou PDF; máximo 2 MB. Anexe o comprovativo ou cole a mensagem de confirmação abaixo.</small></label>
+        <label class="wide" id="proofLabel">Imagem/PDF do comprovativo (opcional se colar a mensagem de confirmação)<input type="file" id="proof" accept=".jpg,.jpeg,.png,.pdf"><small id="proofHelp">Imagem ou PDF (PDF até 2 MB). Anexe o comprovativo ou cole a mensagem de confirmação abaixo.</small></label>
         <label class="wide">Mensagem de confirmação / referência da transacção<textarea name="referencia_pagamento" id="paymentReference" rows="3" maxlength="1000" placeholder="Cole aqui a mensagem recebida após a transferência (ou indique a referência e o nome do titular)"></textarea><small>Para pagamentos digitais ou bancários, pode enviar o ficheiro ou colar a mensagem. Para pagamento presencial, não precisa de preencher este campo.</small></label>
       </div>
       <p class="hint">O pagamento do crachá (350 MT) será solicitado após a confirmação da inscrição. O certificado de participação (1.000 MT) será pago no final do curso. Todos os pagamentos devem ser registados e acompanhados de comprovativo.</p>
@@ -114,36 +110,36 @@ input,select,textarea{font:inherit;border:1px solid #cbd7e5;border-radius:8px;pa
       <div class="actions"><button id="submitBtn" type="submit">Enviar candidatura</button><span id="status" role="status" aria-live="polite"></span></div>
     </section>
   </form>
+  <section id="done" class="panel hidden"><h2>Candidatura enviada</h2><p id="doneText"></p><button type="button" id="reopen">Ver resumo</button></section>
   <section class="panel faq">
     <h2>Perguntas frequentes</h2>
     <details><summary>Quem pode candidatar-se aos cursos?</summary><p>Qualquer pessoa interessada que preencha os requisitos indicados para o curso. Os menores de 18 anos podem candidatar-se mediante identificação e autorização do encarregado de educação.</p></details>
     <details><summary>A candidatura significa que fui aprovado ou que me tornei associado da AJEDC?</summary><p>Não. A candidatura será analisada pela equipa da AJEDC. A inscrição num curso não equivale à admissão como associado da Associação.</p></details>
     <details><summary>Quanto devo pagar e em que momento?</summary><p>A comparticipação total prevista é de 1.425 MT: 75 MT de inscrição no acto da candidatura, 350 MT para o crachá após confirmação e 1.000 MT pelo certificado de participação no final do curso.</p></details>
-    <details><summary>Que métodos de pagamento estão disponíveis?</summary><p>Pode escolher M-Pesa, e-Mola, depósito ou transferência bancária, ou pagamento presencial. Para pagamentos digitais/bancários, deverá anexar o comprovativo ou inserir a referência/mensagem da transacção. No pagamento presencial, não é necessário anexar comprovativo nesta fase.</p></details>
-    <details><summary>Como envio o comprovativo?</summary><p>Depois de efectuar a transferência, pode anexar uma fotografia ou PDF (até 2 MB) do comprovativo, ou copiar e colar a mensagem de confirmação no campo indicado. Não precisa de fazer as duas coisas. Guarde o comprovativo original.</p></details>
+    <details><summary>Que métodos de pagamento estão disponíveis?</summary><p>Pode escolher M-Pesa, e-Mola ou pagamento presencial. Para pagamentos por carteira móvel, deverá anexar o comprovativo ou inserir a referência/mensagem da transacção. No pagamento presencial, não é necessário anexar comprovativo nesta fase.</p></details>
+    <details><summary>Como envio o comprovativo?</summary><p>Depois de efectuar a transferência, pode anexar uma fotografia ou um PDF (até 2 MB) do comprovativo, ou copiar e colar a mensagem de confirmação no campo indicado. Não precisa de fazer as duas coisas. Guarde o comprovativo original.</p></details>
     <details><summary>Quando receberei uma resposta?</summary><p>A equipa da AJEDC analisará a candidatura e entrará em contacto através dos dados fornecidos. O envio do formulário não representa aprovação automática.</p></details>
     <details><summary>Receberei certificado?</summary><p>Está previsto um certificado de participação no final do curso. A comparticipação indicada para o certificado é de 1.000 MT.</p></details>
     <details><summary>Os meus dados e documentos serão públicos?</summary><p>Não. Os dados e documentos destinam-se à gestão da candidatura, formação, contacto e registo administrativo, com acesso limitado aos responsáveis autorizados.</p></details>
     <details><summary>Como posso contactar a AJEDC?</summary><p>Por email: <a href="mailto:ajedc26@gmail.com">ajedc26@gmail.com</a>, ou WhatsApp: <a href="https://wa.me/258844793508" target="_blank" rel="noopener">+258 84 479 3508</a>.</p></details>
   </section>
-  <section id="result" class="panel hidden" aria-live="polite">
-    <h2>Resumo da candidatura</h2><div id="summary"></div>
-    <div class="actions"><a id="waLink" class="button" target="_blank" rel="noopener">Continuar pelo WhatsApp</a><button type="button" class="secondary" onclick="window.print()">Imprimir resumo</button></div>
-    <p class="hint">A candidatura já foi submetida. O WhatsApp é um canal adicional de contacto; terá de carregar em Enviar na aplicação.</p>
-  </section>
+  <dialog id="result" aria-labelledby="resultTitle">
+    <h2 id="resultTitle">Candidatura recebida</h2><div id="summary"></div>
+    <p class="hint">A candidatura já foi registada. Carregue no botão abaixo e depois em <b>Enviar</b> no WhatsApp.</p>
+    <div class="actions"><a id="waLink" class="button" target="_blank" rel="noopener">Enviar pelo WhatsApp</a><button type="button" class="secondary" onclick="window.print()">Imprimir resumo</button><button type="button" class="secondary" id="closeResult">Fechar</button></div>
+  </dialog>
 </main>
 <footer><strong>AJEDC</strong> · Matola / Moçambique · <a href="mailto:ajedc26@gmail.com">ajedc26@gmail.com</a> · WhatsApp: +258 84 479 3508</footer>
 <script>
 const CONFIG = {
   // Cole aqui o URL do Web App do Google Apps Script depois da implementação.
-  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbxMPh_lfBXImClXmnE-LeTReyhBFDXfKCnbt-ktJLLsH1Sh70GPnjGn_snlbeKsDhIInA/exec",
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzhfPgqVy34jfnnU0VOsnTB6wEa-89nomG7y3_7aBK3YTMholqpLQv3xfDRQvfTRLNsrg/exec",
   WHATSAPP: "258844793508",
   MAX_FILE_BYTES: 2 * 1024 * 1024,
   // Dados de pagamento fornecidos pela AJEDC.
   PAYMENT: {
     mpesa: {number:"846472430", owner:"ANILINA PAULO DIAS MAZE LAMO"},
-    emola: {number:"875902297", owner:"DOMINGOS ANTONIO"},
-    bank: {name:"", owner:"", account:""}
+    emola: {number:"875902297", owner:"DOMINGOS ANTONIO"}
   }
 };
 const courses = [
@@ -151,46 +147,89 @@ const courses = [
 ];
 const $ = s => document.querySelector(s);
 const courseSelect = $("#course");
-courseSelect.innerHTML = '<option value="">Seleccione um curso</option>' + courses.map(c=>`<option>${c}</option>`).join("");
+function fillCourses(list){
+  const current=courseSelect.value;
+  courseSelect.replaceChildren(new Option("Seleccione um curso",""), ...list.map(c=>new Option(c,c)));
+  if(list.includes(current)) courseSelect.value=current;
+}
+fillCourses(courses);
+// Cursos activos na aba "Cursos" da planilha; se o serviço falhar, fica a lista acima.
+fetch(CONFIG.SCRIPT_URL+"?action=courses").then(r=>r.json()).then(d=>{if(d.ok&&d.courses&&d.courses.length)fillCourses(d.courses);}).catch(()=>{});
+
+const DISTRICTS = {"Cabo Delgado":["Ancuabe","Balama","Chiúre","Ibo","Macomia","Mecúfi","Meluco","Metuge","Mocímboa da Praia","Montepuez","Mueda","Muidumbe","Namuno","Nangade","Palma","Pemba (Cidade)","Quissanga"],"Gaza":["Bilene","Chibuto","Chicualacuala","Chigubo","Chókwè","Chongoene","Guijá","Limpopo","Mabalane","Mandlakaze","Mapai","Massangena","Massingir","Xai-Xai (Cidade)"],"Inhambane":["Funhalouro","Govuro","Homoíne","Inhambane (Cidade)","Inharrime","Inhassoro","Jangamo","Mabote","Massinga","Maxixe (Cidade)","Morrumbene","Panda","Vilankulo","Zavala"],"Manica":["Báruè","Chimoio (Cidade)","Gondola","Guro","Macate","Machaze","Macossa","Manica","Mossurize","Sussundenga","Tambara","Vanduzi"],"Maputo Cidade":["KaMpfumo","Nlhamankulu","KaMaxaquene","KaMavota","KaMubukwana","KaTembe","KaNyaka"],"Maputo Província":["Boane","Magude","Manhiça","Marracuene","Matola (Cidade)","Matutuíne","Moamba","Namaacha"],"Nampula":["Angoche","Eráti","Ilha de Moçambique","Lalaua","Larde","Liúpo","Malema","Meconta","Mecubúri","Memba","Mogincual","Mogovolas","Moma","Monapo","Mossuril","Muecate","Murrupula","Nacala-a-Velha","Nacala Porto","Nacarôa","Nampula (Cidade)","Rapale","Ribáuè"],"Niassa":["Chimbonila","Cuamba","Lago","Lichinga (Cidade)","Majune","Mandimba","Marrupa","Maúa","Mavago","Mecanhelas","Mecula","Metarica","Muembe","N'gauma","Nipepe","Sanga"],"Sofala":["Beira (Cidade)","Búzi","Caia","Chemba","Cheringoma","Chibabava","Dondo","Gorongosa","Machanga","Maringué","Marromeu","Muanza","Nhamatanda"],"Tete":["Angónia","Cahora Bassa","Changara","Chifunde","Chiuta","Dôa","Macanga","Mágoè","Marara","Marávia","Moatize","Mutarara","Tete (Cidade)","Tsangano","Zumbo"],"Zambézia":["Alto Molócuè","Chinde","Derre","Gilé","Gurué","Ile","Inhassunge","Luabo","Lugela","Maganja da Costa","Milange","Mocuba","Mocubela","Molumbo","Mopeia","Morrumbala","Mulevala","Namacurra","Namarroi","Nicoadala","Pebane","Quelimane (Cidade)"]};
+const OTHER="__outro__";
+const province=$("#province"), district=$("#district"), provinceOther=$("#provinceOther"), districtOther=$("#districtOther");
+province.append(...Object.keys(DISTRICTS).map(p=>new Option(p,p)), new Option("Outra (escrever)",OTHER));
+function toggleOther(select,input){const on=select.value===OTHER;input.classList.toggle("hidden",!on);input.required=on;if(!on)input.value="";}
+province.addEventListener("change",()=>{
+  const list=DISTRICTS[province.value];
+  district.replaceChildren(new Option(province.value?"Seleccione o distrito":"Escolha primeiro a província",""));
+  if(list)district.append(...list.map(d=>new Option(d,d)));
+  if(province.value)district.append(new Option("Outro (escrever)",OTHER));
+  district.disabled=!province.value;
+  if(province.value===OTHER)district.value=OTHER;
+  toggleOther(province,provinceOther);toggleOther(district,districtOther);
+});
+district.addEventListener("change",()=>toggleOther(district,districtOther));
 const paymentMethod=$("#paymentMethod"), proof=$("#proof");
 function refreshPayment(){
   const method=paymentMethod.value, details=$("#paymentDetails");
   const isInPerson=method==="Pagamento presencial";
   details.classList.toggle("hidden",!method);
   $("#mobilePayment").classList.toggle("hidden",!["M-Pesa","e-Mola"].includes(method));
-  $("#bankPayment").classList.add("hidden");
   $("#inPersonPayment").classList.toggle("hidden",!isInPerson);
   proof.required=false;
   $("#proofLabel").classList.toggle("hidden",!method||isInPerson);
-  $("#proofHelp").textContent="JPG, PNG ou PDF; máximo 2 MB. Anexe o ficheiro ou cole a mensagem de confirmação abaixo.";
+  $("#proofHelp").textContent="Imagem ou PDF (PDF até 2 MB). Anexe o ficheiro ou cole a mensagem de confirmação abaixo.";
   if(method==="M-Pesa"||method==="e-Mola"){
     const d=method==="M-Pesa"?CONFIG.PAYMENT.mpesa:CONFIG.PAYMENT.emola;
     $("#paymentTitle").textContent="Pagamento por "+method;
     $("#paymentMethodName").textContent=method;
     $("#paymentNumber").textContent=d.number;
     $("#paymentOwner").textContent="Titular: "+d.owner;
-    $("#copyNumber").disabled=false;
+    $("#copyNumber").disabled=false;$("#copyNumber").textContent="Copiar número";
   }else if(isInPerson){$("#paymentTitle").textContent="Pagamento presencial";}
 }
 paymentMethod.addEventListener("change",refreshPayment);
-$("#copyNumber").addEventListener("click",async()=>{const d=paymentMethod.value==="M-Pesa"?CONFIG.PAYMENT.mpesa:CONFIG.PAYMENT.emola;if(d.number){try{await navigator.clipboard.writeText(d.number);$("#copyNumber").textContent="Copiado!";}catch(e){$("#paymentNumber").focus?.();alert("Copie manualmente o número: "+d.number);}}});
-$("#copyBank").addEventListener("click",async()=>{const d=CONFIG.PAYMENT.bank;await navigator.clipboard.writeText(`Banco: ${d.name}\\nTitular: ${d.owner}\\nConta/NIB: ${d.account}`);$("#copyBank").textContent="Copiado";});
+$("#copyNumber").addEventListener("click",async()=>{const d=paymentMethod.value==="M-Pesa"?CONFIG.PAYMENT.mpesa:CONFIG.PAYMENT.emola;if(d.number){try{await navigator.clipboard.writeText(d.number);$("#copyNumber").textContent="Copiado!";}catch(e){alert("Copie manualmente o número: "+d.number);}}});
 refreshPayment();
 const birth = $("#birthDate");
-birth.max = new Date().toISOString().slice(0,10);
+birth.max = new Date().toLocaleDateString("sv-SE");
+function ageFrom(value){
+  const [y,m,d]=value.split("-").map(Number), n=new Date();
+  let age=n.getFullYear()-y;
+  if(n.getMonth()+1<m||(n.getMonth()+1===m&&n.getDate()<d))age--;
+  return age;
+}
 birth.addEventListener("change",()=>{
-  if(!birth.value)return;
-  const age = Math.floor((Date.now()-new Date(birth.value+"T00:00:00").getTime())/31557600000);
-  const minor = age < 18;
+  const minor = !!birth.value && ageFrom(birth.value) < 18;
   $("#guardianBox").classList.toggle("hidden",!minor);
   $("#guardianName").required=minor; $("#guardianPhone").required=minor; $("#guardianFile").required=minor;
 });
-function fileData(file){
+
+// Reduz fotografias de telemóvel (3–8 MB) antes do envio.
+async function shrinkImage(file){
+  if(!/^image\//.test(file.type)||file.size<=500*1024)return file;
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
+    const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(r=>canvas.toBlob(r,"image/jpeg",0.82));
+    return blob?new File([blob],file.name.replace(/\.\w+$/,"")+".jpg",{type:"image/jpeg"}):file;
+  }catch(_){return file;}finally{URL.revokeObjectURL(url);}
+}
+async function fileData(original){
+  if(!original)return null;
+  const file=await shrinkImage(original);
+  if(file.size>CONFIG.MAX_FILE_BYTES)throw new Error(`${original.name}: o ficheiro excede 2 MB.`);
+  if(!["image/jpeg","image/png","application/pdf"].includes(file.type))throw new Error(`${original.name}: use JPG, PNG ou PDF.`);
   return new Promise((resolve,reject)=>{
-    if(!file)return resolve(null);
-    if(file.size>CONFIG.MAX_FILE_BYTES)return reject(new Error(`${file.name}: o ficheiro excede 2 MB.`));
     const reader=new FileReader();
-    reader.onload=()=>resolve({name:file.name,mimeType:file.type||"application/octet-stream",base64:String(reader.result).split(",")[1]});
+    reader.onload=()=>resolve({name:file.name,mimeType:file.type,base64:String(reader.result).split(",")[1]});
     reader.onerror=()=>reject(new Error("Não foi possível ler um dos ficheiros."));
     reader.readAsDataURL(file);
   });
@@ -199,37 +238,66 @@ function formDataObject(form){
   const out={};
   for(const [k,v] of new FormData(form).entries()) if(!(v instanceof File)) out[k]=v;
   for(const k of ["aceita_estatutos","aceita_regulamento","privacidade","consentimento_imagem"]) out[k]=form.elements[k].checked;
+  out.provincia=(province.value===OTHER?provinceOther.value:province.value).trim();
+  out.distrito=(district.value===OTHER?districtOther.value:district.value).trim();
   return out;
 }
 function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+// Distingue "o serviço não é acessível" de "o envio falhou a meio".
+async function diagnose(){
+  if(!navigator.onLine)return "Sem ligação à Internet. Verifique a rede e tente novamente.";
+  try{
+    const r=await fetch(CONFIG.SCRIPT_URL,{cache:"no-store"});
+    if((await r.json()).ok)return "O serviço está activo, mas o envio não foi concluído. Carregue novamente em «Enviar candidatura»: não será criado um registo repetido.";
+  }catch(_){}
+  return "Não foi possível contactar o serviço de inscrições. Contacte a AJEDC pelo WhatsApp +258 84 479 3508.";
+}
+
+// O mesmo identificador é reenviado numa nova tentativa, para evitar duplicados.
+const requestId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12);
+
 $("#applicationForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const form=e.currentTarget, status=$("#status"), btn=$("#submitBtn");
   if(!form.reportValidity())return;
-  if(!CONFIG.SCRIPT_URL){status.textContent="Configuração pendente: adicione o URL do Apps Script em app.js antes de receber candidaturas.";return;}
-  btn.disabled=true;status.textContent="A validar documentos e a enviar…";
+  btn.disabled=true;status.textContent="A preparar os documentos…";
   try{
-    const photo=$("#photo").files[0], proof=$("#proof").files[0], guardian=$("#guardianFile").files[0];
+    const photo=$("#photo").files[0];
     const isInPerson=paymentMethod.value==="Pagamento presencial";
+    const proofFile=isInPerson?null:$("#proof").files[0];
+    const minor=ageFrom(birth.value)<18;
     const paymentMessage=$("#paymentReference").value.trim();
     if(!photo)throw new Error("Anexe a fotografia tipo passe.");
-    if(!isInPerson&&!proof&&!paymentMessage)throw new Error("Anexe a imagem/PDF do comprovativo ou cole a mensagem de confirmação da transferência.");
+    if(!isInPerson&&!proofFile&&!paymentMessage)throw new Error("Anexe a imagem/PDF do comprovativo ou cole a mensagem de confirmação da transferência.");
     const payload={
+      requestId,
       form:formDataObject(form),
-      files:{foto:await fileData(photo),comprovativo_inscricao:await fileData(proof),autorizacao_encarregado:await fileData(guardian)},
-      submittedAt:new Date().toISOString()
+      files:{foto:await fileData(photo),comprovativo_inscricao:await fileData(proofFile),autorizacao_encarregado:minor?await fileData($("#guardianFile").files[0]):null}
     };
     const body=new URLSearchParams();body.set("payload",JSON.stringify(payload));
-    const response=await fetch(CONFIG.SCRIPT_URL,{method:"POST",body});
-    const result=await response.json();
-    if(!response.ok||!result.ok)throw new Error(result.message||"Não foi possível registar a candidatura.");
-    const f=payload.form;
-    $("#summary").innerHTML=`<p><b>Número de candidatura:</b> ${safe(result.applicationId)}</p><p><b>Nome:</b> ${safe(f.nome)}</p><p><b>Curso:</b> ${safe(f.curso)}</p><p><b>Período:</b> ${safe(f.periodo)}</p><p><b>Comparticipação inicial:</b> 75 MT</p><p><b>Estado:</b> Recebida para análise</p>`;
-    const message=`Olá, AJEDC. Submeti a candidatura ${result.applicationId} para o curso ${f.curso}. Nome: ${f.nome}. Gostaria de acompanhar o processo de confirmação.`;
-    $("#waLink").href=`https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent(message)}`;
-    $("#result").classList.remove("hidden");form.classList.add("hidden");$("#result").scrollIntoView({behavior:"smooth"});
-    status.textContent="";
+    status.textContent="A enviar… não feche esta página.";
+    let result;
+    try{
+      const response=await fetch(CONFIG.SCRIPT_URL,{method:"POST",body});
+      result=await response.json();
+    }catch(_){throw new Error(await diagnose());}
+    if(!result.ok)throw new Error(result.message||"Não foi possível registar a candidatura.");
+    showResult(result.applicationId,payload.form);
+    form.classList.add("hidden");status.textContent="";
   }catch(err){status.textContent=err.message||"Erro no envio. Tente novamente.";btn.disabled=false;}
 });
+
+function showResult(id,f){
+  const rows=[["Número de candidatura",id],["Nome",f.nome],["Data de nascimento",f.nascimento.split("-").reverse().join("/")],["Nacionalidade",f.nacionalidade],["Província",f.provincia],["Distrito / Município",f.distrito],["Morada",f.morada],["Contacto",f.telefone],["Curso",f.curso],["Período",f.periodo],["Pagamento da inscrição (75 MT)",f.metodo_pagamento]];
+  $("#summary").innerHTML=rows.map(([k,v])=>`<p><b>${k}:</b> ${safe(v)}</p>`).join("")+"<p><b>Estado:</b> Pendente de análise</p>";
+  const message="AJEDC — CANDIDATURA\n\n"+rows.map(([k,v])=>`${k}: ${v}`).join("\n")+"\n\nSolicito a análise da minha candidatura. Obrigado!";
+  $("#waLink").href=`https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent(message)}`;
+  $("#doneText").textContent="Número de candidatura: "+id;
+  $("#done").classList.remove("hidden");
+  $("#result").showModal();
+}
+$("#closeResult").addEventListener("click",()=>$("#result").close());
+$("#reopen").addEventListener("click",()=>$("#result").showModal());
 </script>
 </body></html>
